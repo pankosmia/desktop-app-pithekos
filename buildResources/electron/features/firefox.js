@@ -6,7 +6,13 @@ const { app, ipcMain } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
-const { install, computeExecutablePath } = require('@puppeteer/browsers');
+const {
+  install,
+  computeExecutablePath,
+  resolveDownloadUrl,
+  detectBrowserPlatform,
+  Browser,
+} = require('@puppeteer/browsers');
 
 const {
   FIREFOX_VERSION,
@@ -14,8 +20,17 @@ const {
   ASSET_CACHE_DIR,
   FIREFOX_WIN_EXTRACT_DIR,
 } = require('../config/paths');
-const { downloadToFile } = require('../core/downloadUtil');
+const { downloadToFile, getRemoteSize } = require('../core/downloadUtil');
 const { extractZipWith7zip } = require('../core/archiveUtil');
+
+function getFirefoxWindowsUrl() {
+  const dir = process.arch === 'arm64' ? 'win64-aarch64' : 'win64';
+  return `https://archive.mozilla.org/pub/firefox/releases/${FIREFOX_VERSION}/${dir}/en-US/Firefox%20Setup%20${FIREFOX_VERSION}.exe`;
+}
+function getFirefoxDownloadUrl() {
+  if (process.platform === 'win32') return getFirefoxWindowsUrl();
+  return resolveDownloadUrl(Browser.FIREFOX, detectBrowserPlatform(), FIREFOX_BUILD_ID);
+}
 
 // Helper to get the Firefox executable path (used by generate-pdf)
 function getFirefoxExecutablePath() {
@@ -41,7 +56,7 @@ function isFirefoxInstalled() {
  * This avoids running the installer and won't touch any existing Firefox installation.
  */
 async function downloadFirefoxWindows(event) {
-  const url = `https://archive.mozilla.org/pub/firefox/releases/${FIREFOX_VERSION}/win64/en-US/Firefox%20Setup%20${FIREFOX_VERSION}.exe`;
+  const url = getFirefoxWindowsUrl();
   const tempExe = path.join(os.tmpdir(), `firefox-setup-${FIREFOX_VERSION}.exe`);
   const extractDir = FIREFOX_WIN_EXTRACT_DIR;
 
@@ -124,6 +139,9 @@ function registerFirefoxHandlers() {
       event.sender.send('download-complete', false, err.message);
     }
   });
+
+  // IPC: Get download size
+  ipcMain.handle('get-firefox-download-size', () => getRemoteSize(getFirefoxDownloadUrl()));
 }
 
 module.exports = {

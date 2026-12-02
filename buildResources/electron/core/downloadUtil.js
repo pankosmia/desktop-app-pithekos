@@ -28,4 +28,20 @@ async function downloadToFile(url, destination, onProgress) {
   });
 }
 
-module.exports = { downloadToFile };
+async function getRemoteSize(url) {
+  try {
+    let res = await fetch(url, { method: 'HEAD', redirect: 'follow' });
+    let len = parseInt(res.headers.get('content-length'), 10);
+    if (res.ok && len > 0) return len;
+    // Fallback for servers that don't answer HEAD properly
+    res = await fetch(url, { headers: { Range: 'bytes=0-0' }, redirect: 'follow' });
+    const range = res.headers.get('content-range'); // "bytes 0-0/12345"
+    await res.body?.cancel();
+    const total = range && parseInt(range.split('/')[1], 10);
+    return total > 0 ? total : null;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { downloadToFile, getRemoteSize };
