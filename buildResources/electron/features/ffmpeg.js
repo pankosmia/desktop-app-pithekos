@@ -181,6 +181,8 @@ async function downloadFfmpeg(event) {
     event.sender.send('ffmpeg-download-progress', percent);
   });
 
+  event.sender.send('ffmpeg-download-progress', 'installing');
+
   await extractFfmpegArchive(tempArchive, extractDir, archiveExt);
 
   const exePath = getBundledFfmpegExecutablePath();
@@ -196,8 +198,6 @@ async function downloadFfmpeg(event) {
   } catch {
     // ignore cleanup failure
   }
-
-  event.sender.send('ffmpeg-download-progress', 100);
 }
 
 function registerFfmpegHandlers() {

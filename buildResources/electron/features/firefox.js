@@ -9,7 +9,7 @@ const fs = require('fs');
 const {
   install,
   computeExecutablePath,
-  getDownloadUrl,
+  resolveDownloadUrl,
   detectBrowserPlatform,
   Browser,
 } = require('@puppeteer/browsers');
@@ -29,7 +29,7 @@ function getFirefoxWindowsUrl() {
 }
 function getFirefoxDownloadUrl() {
   if (process.platform === 'win32') return getFirefoxWindowsUrl();
-  return getDownloadUrl(Browser.FIREFOX, detectBrowserPlatform(), FIREFOX_BUILD_ID).toString();
+  return resolveDownloadUrl(Browser.FIREFOX, detectBrowserPlatform(), FIREFOX_BUILD_ID);
 }
 
 // Helper to get the Firefox executable path (used by generate-pdf)
@@ -70,7 +70,7 @@ async function downloadFirefoxWindows(event) {
     event.sender.send('download-progress', percent);
   });
   // console.log('Download complete, extracting...');
-  event.sender.send('download-progress', 100);
+  event.sender.send('download-progress', 'installing');
 
   // Step 2: Extract the self-extracting 7z archive
   await extractZipWith7zip(tempExe, extractDir);
@@ -107,8 +107,12 @@ async function downloadFirefoxDefault(event) {
         typeof totalBytes === 'number' &&
         totalBytes > 0
       ) {
-        const percent = Math.round((downloadedBytes / totalBytes) * 100);
-        event.sender.send('download-progress', percent);
+        if (downloadedBytes >= totalBytes) {
+          event.sender.send('download-progress', 'installing');
+        } else {
+          const percent = Math.round((downloadedBytes / totalBytes) * 100);
+          event.sender.send('download-progress', percent);
+        }
       }
     },
   });
@@ -141,16 +145,7 @@ function registerFirefoxHandlers() {
   });
 
   // IPC: Get download size
-  ipcMain.handle('get-firefox-download-size', async () => {
-    try {
-      const url = getFirefoxDownloadUrl();
-      // console.log('[size] firefox url', url);
-      return await getRemoteSize(url);
-    } catch (err) {
-      console.error('[size] firefox handler error', err);
-      return null;
-    }
-  });
+  ipcMain.handle('get-firefox-download-size', () => getRemoteSize(getFirefoxDownloadUrl()));
 }
 
 module.exports = {
