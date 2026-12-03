@@ -9,7 +9,7 @@ const fs = require('fs');
 const {
   install,
   computeExecutablePath,
-  resolveDownloadUrl,
+  getDownloadUrl,
   detectBrowserPlatform,
   Browser,
 } = require('@puppeteer/browsers');
@@ -29,7 +29,7 @@ function getFirefoxWindowsUrl() {
 }
 function getFirefoxDownloadUrl() {
   if (process.platform === 'win32') return getFirefoxWindowsUrl();
-  return resolveDownloadUrl(Browser.FIREFOX, detectBrowserPlatform(), FIREFOX_BUILD_ID);
+  return getDownloadUrl(Browser.FIREFOX, detectBrowserPlatform(), FIREFOX_BUILD_ID).toString();
 }
 
 // Helper to get the Firefox executable path (used by generate-pdf)
@@ -145,7 +145,16 @@ function registerFirefoxHandlers() {
   });
 
   // IPC: Get download size
-  ipcMain.handle('get-firefox-download-size', () => getRemoteSize(getFirefoxDownloadUrl()));
+  ipcMain.handle('get-firefox-download-size', async () => {
+    try {
+      const url = getFirefoxDownloadUrl();
+      // console.log('[size] firefox url', url);
+      return await getRemoteSize(url);
+    } catch (err) {
+      console.error('[size] firefox handler error', err);
+      return null;
+    }
+  });
 }
 
 module.exports = {
