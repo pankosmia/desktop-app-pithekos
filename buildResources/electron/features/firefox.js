@@ -9,7 +9,7 @@ const fs = require('fs');
 const {
   install,
   computeExecutablePath,
-  resolveDownloadUrl,
+  getDownloadUrl,
   detectBrowserPlatform,
   Browser,
 } = require('@puppeteer/browsers');
@@ -29,7 +29,7 @@ function getFirefoxWindowsUrl() {
 }
 function getFirefoxDownloadUrl() {
   if (process.platform === 'win32') return getFirefoxWindowsUrl();
-  return resolveDownloadUrl(Browser.FIREFOX, detectBrowserPlatform(), FIREFOX_BUILD_ID);
+  return getDownloadUrl(Browser.FIREFOX, detectBrowserPlatform(), FIREFOX_BUILD_ID).toString();
 }
 
 // Helper to get the Firefox executable path (used by generate-pdf)
@@ -60,16 +60,16 @@ async function downloadFirefoxWindows(event) {
   const tempExe = path.join(os.tmpdir(), `firefox-setup-${FIREFOX_VERSION}.exe`);
   const extractDir = FIREFOX_WIN_EXTRACT_DIR;
 
-  console.log('Download URL:', url);
-  console.log('Temp file:', tempExe);
-  console.log('Extract to:', extractDir);
+  // console.log('Download URL:', url);
+  // console.log('Temp file:', tempExe);
+  // console.log('Extract to:', extractDir);
 
   // Step 1: Download the .exe with progress
   event.sender.send('download-progress', 0);
   await downloadToFile(url, tempExe, (percent) => {
     event.sender.send('download-progress', percent);
   });
-  console.log('Download complete, extracting...');
+  // console.log('Download complete, extracting...');
   event.sender.send('download-progress', 100);
 
   // Step 2: Extract the self-extracting 7z archive
@@ -78,7 +78,7 @@ async function downloadFirefoxWindows(event) {
   // Step 3: Clean up temp file
   try {
     fs.unlinkSync(tempExe);
-    console.log('Temp file cleaned up');
+    // console.log('Temp file cleaned up');
   } catch {
     console.warn('Could not delete temp file:', tempExe);
   }
@@ -89,7 +89,7 @@ async function downloadFirefoxWindows(event) {
     throw new Error(`Extraction appeared to succeed but firefox.exe not found at: ${exePath}`);
   }
 
-  console.log('Firefox extracted successfully to:', exePath);
+  // console.log('Firefox extracted successfully to:', exePath);
 }
 
 /**
@@ -122,10 +122,10 @@ function registerFirefoxHandlers() {
 
   // IPC: Download Firefox browser engine on user request
   ipcMain.on('download-firefox', async (event) => {
-    console.log('download-firefox triggered');
-    console.log('Cache dir:', ASSET_CACHE_DIR);
-    console.log('Build ID:', FIREFOX_BUILD_ID);
-    console.log('Platform:', process.platform);
+    // console.log('download-firefox triggered');
+    // console.log('Cache dir:', ASSET_CACHE_DIR);
+    // console.log('Build ID:', FIREFOX_BUILD_ID);
+    // console.log('Platform:', process.platform);
     try {
       if (process.platform === 'win32') {
         await downloadFirefoxWindows(event);
@@ -141,7 +141,16 @@ function registerFirefoxHandlers() {
   });
 
   // IPC: Get download size
-  ipcMain.handle('get-firefox-download-size', () => getRemoteSize(getFirefoxDownloadUrl()));
+  ipcMain.handle('get-firefox-download-size', async () => {
+    try {
+      const url = getFirefoxDownloadUrl();
+      // console.log('[size] firefox url', url);
+      return await getRemoteSize(url);
+    } catch (err) {
+      console.error('[size] firefox handler error', err);
+      return null;
+    }
+  });
 }
 
 module.exports = {
