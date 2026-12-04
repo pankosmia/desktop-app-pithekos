@@ -3,7 +3,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
-const { downloadToFile } = require('../core/downloadUtil');
+const { downloadToFile, getRemoteSize } = require('../core/downloadUtil');
 const {
   extractZipWith7zip,
   extractZipWithDitto,
@@ -181,6 +181,8 @@ async function downloadFfmpeg(event) {
     event.sender.send('ffmpeg-download-progress', percent);
   });
 
+  event.sender.send('ffmpeg-download-progress', 'installing');
+
   await extractFfmpegArchive(tempArchive, extractDir, archiveExt);
 
   const exePath = getBundledFfmpegExecutablePath();
@@ -196,8 +198,6 @@ async function downloadFfmpeg(event) {
   } catch {
     // ignore cleanup failure
   }
-
-  event.sender.send('ffmpeg-download-progress', 100);
 }
 
 function registerFfmpegHandlers() {
@@ -218,6 +218,11 @@ function registerFfmpegHandlers() {
       console.error('FFmpeg download failed:', err);
       event.sender.send('ffmpeg-download-complete', false, err.message);
     }
+  });
+
+  //IPC: Get download size
+  ipcMain.handle('get-ffmpeg-download-size', async () => {
+    try { return await getRemoteSize(getPlatformInfo().downloadUrl); } catch { return null; }
   });
 }
 
