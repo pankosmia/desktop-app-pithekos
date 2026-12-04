@@ -208,16 +208,20 @@ sed -i.bak "s/\${APP_VERSION}/$APP_VERSION/g" "${ELECTRON_DEST}/package.json"  #
 # now copy architecture specific electron files
 if [ "$fullInstall" = true ]; then
     cp -R "../$pkgDir/electron.$arch/"* "$ELECTRON_DEST"
+
+    # Check if Electron executable owner is current user
+    ELECTRON_OWNER=$(stat -f %u "${APP_BASE_DIR}/Contents/electron/Electron.app/Contents/MacOS/Electron")
+    CURRENT_USER=$(id -u)
+    if [ "$ELECTRON_OWNER" != "$CURRENT_USER" ]; then
+        echo
+        echo "Error: Electron executable owner is not current user. Please run: sudo chown -R $(id -u):$(id -g) ../buildResources/electron.$arch/*"
+        echo "Hmmm. We have not run into this in a long time, and that directory may be incorrect. This will take more digging."
+        echo "Confirm the test that led to this is not the error."
+        echo
+        exit 1
+    fi
 else
     echo "Skipping architecture-specific electron file copy (not needed)."
-fi
-
-# Check if Electron executable owner is current user
-ELECTRON_OWNER=$(stat -f %u "${APP_BASE_DIR}/Contents/electron/Electron.app/Contents/MacOS/Electron")
-CURRENT_USER=$(id -u)
-if [ "$ELECTRON_OWNER" != "$CURRENT_USER" ]; then
-    echo "Error: Electron executable owner is not current user. Please run: sudo chown -R $(id -u):$(id -g) ../buildResources/electron.$arch/*"
-    exit 1
 fi
 
 # rename Electron.app folder
