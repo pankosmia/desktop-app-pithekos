@@ -1,7 +1,7 @@
 use clap::{ArgAction, Parser};
 use rocket::fs::relative;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::env;
 use std::io::BufReader;
 
@@ -28,6 +28,14 @@ struct Params {
     /// Path to working directory
     #[arg(default_value = None)]
     working_dir: Option<String>,
+
+    /// Path to repo dir, only used when remaking working dir
+    #[arg(short, long)]
+    repo_dir: Option<String>,
+
+    /// Delete and remake working directory (does not delete repos unless they were forced into working directory with the -r flag)
+    #[arg(short, long, action=ArgAction::SetTrue)]
+    delete_working_dir: Option<bool>
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -39,6 +47,7 @@ struct ConfigJson {
     app_resources_path: String,
     log_path: String,
     truncate_log: bool,
+    delete_working_dir: bool
 }
 
 #[rocket::main]
@@ -99,6 +108,18 @@ pub async fn main() -> Result<(), rocket::Error> {
         println!("   working_dir: '{}'", &working_dir);
     };
 
+    // Delete working dir flag is from CLI or config path JSON or hardcoded default (true)
+    let delete_working_dir = match params.delete_working_dir {
+        Some(v) => v,
+        None => match loaded_conf.clone() {
+            Some(c) => c.delete_working_dir,
+            None => false,
+        },
+    };
+    if params.verbose {
+        println!("   delete_working_dir: {}", &delete_working_dir);
+    };
+
     // Log path is from CLI or config path JSON or hardcoded default
     let log_path = match params.log_path {
         Some(v) => v,
@@ -150,6 +171,15 @@ pub async fn main() -> Result<(), rocket::Error> {
         println!("   truncate_log: {}", &truncate_log);
     };
 
+    // Repo dir value is from CLI or null
+    let repo_dir = match params.repo_dir {
+        Some(rd) => Value::String(rd.clone()),
+        None => Value::Null,
+    };
+    if params.verbose {
+        println!("   repo_dir: {}", &repo_dir);
+    };
+
     // Build untyped JSON of settings
     let conf = json!({
         "working_dir": working_dir,
@@ -158,7 +188,9 @@ pub async fn main() -> Result<(), rocket::Error> {
         "local_setup_path": local_setup_path,
         "app_resources_path": app_resources_path,
         "log_path": log_path,
-        "truncate_log": truncate_log
+        "truncate_log": truncate_log,
+        "repo_dir": repo_dir,
+        "delete_working_dir": delete_working_dir
     });
 
     // Launch Rocket server asynchronously using config
