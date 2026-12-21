@@ -11,10 +11,10 @@
       { "value": "pithekos", "branches": ["dev", "qa", "main"] }
     ],
     "version": [
-      { "value": "0.6.0-rc2", "branches": ["dev", "qa", "main"] }
+      { "value": "1.0.0-rc2", "branches": ["dev", "qa", "main"] }
     ],
     "homepage": [
-      { "value": "dashboard", "branches": ["dev", "qa", "main"] }
+      { "value": "ensemble-workspace", "branches": ["dev", "qa", "main"] }
     ],
     "start_offline": [
       { "value": "true", "branches": ["dev", "qa", "main"] }
@@ -23,7 +23,7 @@
   "server": {
     "crate": "pankosmia_web",
     "crate_version": [
-      { "value": "0.24.8",  "branches": ["dev"] },
+      { "value": "0.25.2",  "branches": ["dev"] },
       { "value": "0.24.8",  "branches": ["qa"] },
       { "value": "0.18.10", "branches": ["main"] }
     ],
@@ -60,8 +60,11 @@
     { "repo": "core-contenthandler-bcv_images", "branches": ["dev", "qa", "main"] },
     { "repo": "core-contenthandler-obs_questions", "branches": ["dev", "qa", "main"] },
     { "repo": "core-client-dev_tools", "branches": ["dev", "qa", "main"] },
-    { "repo": "core-client-textTranslation_dif", "branches": ["dev", "qa", "main"] }
+    { "repo": "core-client-textTranslation_dif", "branches": ["dev", "qa", "main"] },
+    { "repo": "core-client-rcl", "branches": ["dev", "qa", "main"] },
+    {"repo": "ensemble-workspace", "branches": ["dev", "qa", "main"] }
   ],
+
 "resources": {
   "setup_lib": [
     { "value": "../buildResources/setup", "branches": ["dev", "qa", "main"] }
