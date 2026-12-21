@@ -60,8 +60,7 @@
     { "repo": "core-contenthandler-bcv_images", "branches": ["dev", "qa", "main"] },
     { "repo": "core-contenthandler-obs_questions", "branches": ["dev", "qa", "main"] },
     { "repo": "core-client-dev_tools", "branches": ["dev", "qa", "main"] },
-    { "repo": "core-client-textTranslation_dif", "branches": ["dev", "qa", "main"] },
-    { "repo": "core-client-rcl", "branches": ["dev", "qa", "main"] },
+    { "repo": "core-client-textTranslation_dif", "branches": ["dev"] },
     {"repo": "ensemble-workspace", "branches": ["dev", "qa", "main"] }
   ],
 
