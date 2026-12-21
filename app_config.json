@@ -23,7 +23,7 @@
   "server": {
     "crate": "pankosmia_web",
     "crate_version": [
-      { "value": "0.25.2",  "branches": ["dev"] },
+      { "value": "0.25.0",  "branches": ["dev"] },
       { "value": "0.24.8",  "branches": ["qa"] },
       { "value": "0.18.10", "branches": ["main"] }
     ],
